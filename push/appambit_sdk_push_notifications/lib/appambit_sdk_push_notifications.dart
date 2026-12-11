@@ -1,3 +1,35 @@
+/// Push notifications for apps using the AppAmbit SDK, delivered through
+/// Firebase Cloud Messaging (Android) and APNs (iOS).
+///
+/// Start the core SDK first, then [PushNotificationsSdk.start], then ask for
+/// permission:
+///
+/// ```dart
+/// import 'package:appambit_sdk_flutter/appambit_sdk_flutter.dart';
+/// import 'package:appambit_sdk_push_notifications/appambit_sdk_push_notifications.dart';
+///
+/// Future<void> main() async {
+///   WidgetsFlutterBinding.ensureInitialized();
+///   await AppAmbitSdk.start(appKey: '<YOUR-APPKEY>');
+///   await PushNotificationsSdk.start();
+///   await PushNotificationsSdk.requestNotificationPermission(
+///     callback: (granted) => debugPrint('Permission granted: $granted'),
+///   );
+///
+///   PushNotificationsSdk.setOpenedListener((notification) {
+///     debugPrint('Tapped: ${notification.title}');
+///   });
+///
+///   runApp(const MyApp());
+/// }
+/// ```
+///
+/// Firebase must be configured in the host app (`google-services.json` on
+/// Android, `GoogleService-Info.plist` and the Push Notifications capability
+/// on iOS). See the package README and
+/// [docs.appambit.com](https://docs.appambit.com) for the native setup.
+library;
+
 import 'appambit_sdk_push_notifications_platform_interface.dart';
 
 export 'src/push_notification_data.dart';
@@ -20,8 +52,9 @@ export 'appambit_sdk_push_notifications_platform_interface.dart'
 class PushNotificationsSdk {
   PushNotificationsSdk._();
 
-  /// Android-only API surface. iOS equivalents live in the Notification
-  /// Service Extension (see `AppAmbitPushSDK` in the iOS SDK).
+  /// Android-only API surface, such as
+  /// [PushNotificationsAndroid.setBackgroundHandler]. iOS equivalents live in
+  /// the Notification Service Extension (see `AppAmbitPushSDK` in the iOS SDK).
   // ignore: constant_identifier_names
   static const Android = PushNotificationsAndroid._();
 
@@ -48,9 +81,8 @@ class PushNotificationsSdk {
   /// Available on: **Android + iOS**.
   static Future<void> requestNotificationPermission({
     PermissionResultCallback? callback,
-  }) =>
-      AppambitSdkPushNotificationsPlatform.instance
-          .requestNotificationPermission(callback: callback);
+  }) => AppambitSdkPushNotificationsPlatform.instance
+      .requestNotificationPermission(callback: callback);
 
   /// Returns whether the user has granted OS-level permission to display
   /// notifications for this app.
@@ -70,8 +102,9 @@ class PushNotificationsSdk {
   ///
   /// Available on: **Android + iOS**.
   static Future<void> setNotificationsEnabled(bool enabled) =>
-      AppambitSdkPushNotificationsPlatform.instance
-          .setNotificationsEnabled(enabled);
+      AppambitSdkPushNotificationsPlatform.instance.setNotificationsEnabled(
+        enabled,
+      );
 
   /// Returns the current SDK-level enabled state set via
   /// [setNotificationsEnabled]. Does **not** reflect the OS permission
@@ -88,8 +121,9 @@ class PushNotificationsSdk {
   ///
   /// Available on: **Android + iOS**.
   static void setForegroundListener(PushNotificationListener listener) =>
-      AppambitSdkPushNotificationsPlatform.instance
-          .setForegroundListener(listener);
+      AppambitSdkPushNotificationsPlatform.instance.setForegroundListener(
+        listener,
+      );
 
   /// Registers a listener invoked when the user taps a notification and
   /// the app is brought to the foreground.
@@ -135,6 +169,7 @@ class PushNotificationsAndroid {
   /// for iOS background work, subclass `AppAmbitNotificationService` in your
   /// Notification Service Extension target.
   Future<void> setBackgroundHandler(PushNotificationListener handler) =>
-      AppambitSdkPushNotificationsPlatform.instance
-          .setBackgroundHandler(handler);
+      AppambitSdkPushNotificationsPlatform.instance.setBackgroundHandler(
+        handler,
+      );
 }

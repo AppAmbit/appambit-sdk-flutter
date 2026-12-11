@@ -1,9 +1,18 @@
+/// The method channel implementation of the AppAmbit SDK.
+///
+/// Apps do not use this library directly. The SDK registers the
+/// implementation itself on first use.
+library;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'appambit_sdk_flutter_platform_interface.dart';
 
+/// The [AppAmbitSdkFlutterPlatform] that talks to the native Android and
+/// iOS SDKs over method channels.
 class MethodChannelAppAmbitSdkFlutter extends AppAmbitSdkFlutterPlatform {
+  /// The plugin's default method channel.
   @visibleForTesting
   final MethodChannel methodChannel = const MethodChannel(
     'appambit_sdk_flutter',
@@ -22,6 +31,8 @@ class MethodChannelAppAmbitSdkFlutter extends AppAmbitSdkFlutterPlatform {
     AppAmbitSdkFlutterPlatform.instance = this;
   }
 
+  /// Creates the implementation and sets it as
+  /// [AppAmbitSdkFlutterPlatform.instance].
   static MethodChannelAppAmbitSdkFlutter createAndRegister() {
     return MethodChannelAppAmbitSdkFlutter._internal();
   }
@@ -226,6 +237,9 @@ class MethodChannelAppAmbitSdkFlutter extends AppAmbitSdkFlutterPlatform {
   }
 }
 
+/// Sets [MethodChannelAppAmbitSdkFlutter] as
+/// [AppAmbitSdkFlutterPlatform.instance], unless an implementation is
+/// already set.
 void registerMethodChannelImplementation() {
   try {
     final _ = AppAmbitSdkFlutterPlatform.instance;

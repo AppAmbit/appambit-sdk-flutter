@@ -1,3 +1,14 @@
+## Version 1.2.2
+
+### AppAmbit SDK
+
+* **[Docs]** Added API documentation to every public library, class and member, so it shows in your IDE and on pub.dev.
+* **[Docs]** Added an example app (`example/main.dart`) covering analytics, error logging, Remote Config, database, CMS and Cloud Code.
+
+### AppAmbit Push Notifications SDK
+
+* **[Docs]** Added API documentation to every public library, class and member, so it shows in your IDE and on pub.dev.
+
 ## Version 1.2.1
 
 ### AppAmbit SDK

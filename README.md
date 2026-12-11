@@ -116,7 +116,7 @@ Or add it to your `pubspec.yaml` directly:
 dependencies:
   flutter:
     sdk: flutter
-  appambit_sdk_flutter: ^1.2.1
+  appambit_sdk_flutter: ^1.2.2
 ```
 
 then run `flutter pub get`.
@@ -297,7 +297,7 @@ Use `fromMapped<T>` to decode rows into your own type. Also available: `select`,
 
 ### Cloud code
 
-Invoke authenticated HTTP functions hosted by AppAmbit. Cloud Code uses the same consumer and Bearer token as the rest of the SDK, so no extra setup is needed beyond `AppAmbitSdk.start`. Configure an active Cloud Function with an enabled HTTP trigger and slug in the dashboard, then call it. Calls are request/response only and are not queued for offline upload.
+Call HTTP functions hosted by AppAmbit. Cloud Code reuses the connection the SDK already has with AppAmbit, so no extra setup is needed beyond `AppAmbitSdk.start`. Configure an active Cloud Function with an enabled HTTP trigger and slug in the dashboard, then call it. Calls are request/response only and are not queued for offline upload.
 
 ```dart
 import 'package:appambit_sdk_flutter/appambit_sdk_flutter.dart';
