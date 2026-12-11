@@ -1,3 +1,9 @@
+/// The method channel implementation of the AppAmbit push notifications SDK.
+///
+/// Apps do not use this library directly. It is the default
+/// `AppambitSdkPushNotificationsPlatform.instance`.
+library;
+
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +13,8 @@ import 'package:flutter/widgets.dart';
 import 'appambit_sdk_push_notifications_platform_interface.dart';
 import 'src/push_notification_data.dart';
 
+/// The [AppambitSdkPushNotificationsPlatform] that talks to the native
+/// Android and iOS push SDKs over method channels.
 class MethodChannelAppambitSdkPushNotifications
     extends AppambitSdkPushNotificationsPlatform {
   final MethodChannel _channel = const MethodChannel(
@@ -49,29 +57,32 @@ class MethodChannelAppambitSdkPushNotifications
   Future<void> requestNotificationPermission({
     PermissionResultCallback? callback,
   }) async {
-    final bool? granted =
-        await _channel.invokeMethod<bool>('requestNotificationPermission');
+    final bool? granted = await _channel.invokeMethod<bool>(
+      'requestNotificationPermission',
+    );
     callback?.call(granted ?? false);
   }
 
   @override
   Future<bool> hasNotificationPermission() async {
-    final bool? value = await _channel.invokeMethod<bool>('hasNotificationPermission');
+    final bool? value = await _channel.invokeMethod<bool>(
+      'hasNotificationPermission',
+    );
     return value ?? false;
   }
 
   @override
   Future<void> setNotificationsEnabled(bool enabled) async {
-    await _channel.invokeMethod<void>(
-      'setNotificationsEnabled',
-      {'enabled': enabled},
-    );
+    await _channel.invokeMethod<void>('setNotificationsEnabled', {
+      'enabled': enabled,
+    });
   }
 
   @override
   Future<bool> isNotificationsEnabled() async {
-    final bool? value =
-        await _channel.invokeMethod<bool>('isNotificationsEnabled');
+    final bool? value = await _channel.invokeMethod<bool>(
+      'isNotificationsEnabled',
+    );
     return value ?? false;
   }
 
@@ -108,8 +119,9 @@ class MethodChannelAppambitSdkPushNotifications
       );
     }
 
-    final dispatcherHandle =
-        PluginUtilities.getCallbackHandle(_backgroundDispatcher);
+    final dispatcherHandle = PluginUtilities.getCallbackHandle(
+      _backgroundDispatcher,
+    );
     if (dispatcherHandle == null) {
       throw StateError(
         'Unable to obtain the plugin background dispatcher callback handle.',
@@ -134,8 +146,9 @@ class MethodChannelAppambitSdkPushNotifications
 @pragma('vm:entry-point')
 void _backgroundDispatcher() {
   WidgetsFlutterBinding.ensureInitialized();
-  const MethodChannel bgChannel =
-      MethodChannel('appambit_sdk_push_notifications_bg');
+  const MethodChannel bgChannel = MethodChannel(
+    'appambit_sdk_push_notifications_bg',
+  );
   bgChannel.setMethodCallHandler((call) async {
     if (call.method != 'onBackground') return;
     final args = call.arguments;

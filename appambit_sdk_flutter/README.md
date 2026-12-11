@@ -65,7 +65,7 @@ Add the AppAmbit Flutter SDK to your app’s `pubspec.yml`.
 dependencies:
   flutter:
     sdk: flutter
-  appambit_sdk_flutter: ^1.2.1
+  appambit_sdk_flutter: ^1.2.2
 ```
 
 and then
@@ -164,9 +164,9 @@ bool variable = await AppAmbitSdk.getBoolean("<key_name>");
 
 ## Cloud Code
 
-Cloud Code lets your app invoke authenticated HTTP functions hosted by AppAmbit.
-Initialize the SDK as usual; Cloud Code uses the same consumer and Bearer token
-as the rest of the SDK.
+Cloud Code lets your app call HTTP functions hosted by AppAmbit. Initialize the
+SDK as usual. Cloud Code reuses the connection the SDK already has with
+AppAmbit, so there is nothing else to configure.
 
 Before calling a function, configure an active Cloud Function with an enabled
 HTTP trigger and a slug in the AppAmbit Dashboard. The slug is the first
@@ -213,9 +213,9 @@ final result = await CloudCode.callTyped<int>(
 ```
 
 Cloud Code calls are request/response operations and are not queued for offline
-upload. The SDK forwards authentication, rejects reserved headers, and applies
-the native 60-second timeout. It does not manage tokens, URLs, or retries in
-Dart.
+upload. The SDK sets the headers AppAmbit needs to route each call to your
+function, and you cannot override them. It applies the native 60-second timeout
+and does not retry failed calls.
 
 Optionally pass a shorter `timeout` to give up sooner and cancel the native
 call early; it cannot extend past the native 60-second limit, and it's a

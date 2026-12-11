@@ -1,3 +1,28 @@
+/// Call AppAmbit Cloud Code HTTP functions from your app.
+///
+/// Cloud Code functions are serverless functions hosted by AppAmbit. Give a
+/// function an enabled HTTP trigger and a slug in the AppAmbit dashboard,
+/// start the SDK with `AppAmbitSdk.start`, then call it by slug with
+/// [CloudCode.call] (dynamic JSON) or [CloudCode.callTyped] (converted to
+/// your own type).
+///
+/// ```dart
+/// import 'package:appambit_sdk_flutter/appambit_sdk_flutter.dart';
+///
+/// final request = CloudCode.call('hello', body: {'name': 'Ada'});
+/// try {
+///   final response = await request.future;
+///   print('HTTP ${response.statusCode}: ${response.data}');
+/// } on CloudCodeError catch (error) {
+///   print('${error.code}: ${error.message}');
+/// }
+/// ```
+///
+/// Calls are not queued for offline upload and are not retried. See the
+/// [Cloud Code guide](https://docs.appambit.com/sdk-guides/cloud-code/) for
+/// function setup, triggers and backend examples.
+library;
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -5,45 +30,101 @@ import 'package:flutter/services.dart';
 import 'appambit_sdk_flutter_method_channel.dart' as impl;
 import 'appambit_sdk_flutter_platform_interface.dart';
 
+/// The HTTP method used to call a Cloud Code function.
 enum CloudCodeHttpMethod {
+  /// `GET`.
   get('GET'),
+
+  /// `POST`, the default for [CloudCode.call].
   post('POST'),
+
+  /// `PUT`.
   put('PUT'),
+
+  /// `PATCH`.
   patch('PATCH'),
+
+  /// `DELETE`.
   delete('DELETE');
 
   const CloudCodeHttpMethod(this.wireName);
 
+  /// The method name as sent over HTTP, such as `GET`.
   final String wireName;
 }
 
+/// Why a Cloud Code call failed. See [CloudCodeError.code].
 enum CloudCodeErrorCode {
+  /// The SDK was not started. Call `AppAmbitSdk.start` first.
   notInitialized,
+
+  /// The function slug is missing or not valid.
   invalidFunction,
+
+  /// The HTTP method is not valid.
   invalidMethod,
+
+  /// A query parameter is not valid.
   invalidQuery,
+
+  /// The request body could not be encoded as JSON.
   invalidBody,
+
+  /// A header is not valid, for example one the SDK sets itself to route the
+  /// call. [CloudCodeError.header] names it.
   invalidHeader,
+
+  /// The response was not of the expected type.
   invalidResponseType,
+
+  /// The call was cancelled with [CloudCodeRequest.cancel].
   cancelled,
+
+  /// The device has no network connection.
   networkUnavailable,
+
+  /// The call took longer than its timeout.
   timedOut,
+
+  /// The function URL could not be built.
   invalidUrl,
+
+  /// The network request failed.
   transport,
+
+  /// The response could not be decoded, or the `fromJson` given to
+  /// [CloudCode.callTyped] threw.
   decoding,
+
+  /// The function answered with an HTTP error status. See
+  /// [CloudCodeError.statusCode] and [CloudCodeError.body].
   http,
+
   /// The native bridge rejected the platform-channel call itself (e.g. a
   /// missing `correlationId`) before ever reaching the native Cloud Code SDK.
   badArgs,
+
+  /// An error the SDK does not recognise.
   unknown,
 }
 
+/// The response of a [CloudCode.call].
 class CloudCodeResponse {
+  /// The decoded JSON body: a `Map<String, dynamic>`, a `List`, a `String`,
+  /// a `num`, a `bool`, or `null` for an empty body.
   final Object? data;
+
+  /// The HTTP status code.
   final int? statusCode;
+
+  /// The server's id for this request. Include it when reporting a problem
+  /// with a call.
   final String? requestId;
+
+  /// The response headers.
   final Map<String, String> headers;
 
+  /// Creates a response. Responses normally come from [CloudCode.call].
   const CloudCodeResponse({
     required this.data,
     required this.statusCode,
@@ -52,12 +133,23 @@ class CloudCodeResponse {
   });
 }
 
+/// The response of a [CloudCode.callTyped], with the body converted to [T].
 class CloudCodeResult<T> {
+  /// The body converted with the `fromJson` given to [CloudCode.callTyped],
+  /// or `null` when the body was empty.
   final T? data;
+
+  /// The HTTP status code.
   final int? statusCode;
+
+  /// The server's id for this request. Include it when reporting a problem
+  /// with a call.
   final String? requestId;
+
+  /// The response headers.
   final Map<String, String> headers;
 
+  /// Creates a result. Results normally come from [CloudCode.callTyped].
   const CloudCodeResult({
     required this.data,
     required this.statusCode,
@@ -66,16 +158,47 @@ class CloudCodeResult<T> {
   });
 }
 
+/// The error a Cloud Code call fails with.
+///
+/// Every failure of [CloudCode.call] and [CloudCode.callTyped], including
+/// cancellation and timeouts, completes [CloudCodeRequest.future] with a
+/// [CloudCodeError]. Switch on [code] to handle each case.
+///
+/// ```dart
+/// try {
+///   await CloudCode.call('hello').future;
+/// } on CloudCodeError catch (error) {
+///   if (error.code == CloudCodeErrorCode.http) {
+///     print('HTTP ${error.statusCode}: ${error.body}');
+///   }
+/// }
+/// ```
 class CloudCodeError implements Exception {
+  /// What kind of failure this is.
   final CloudCodeErrorCode code;
+
+  /// A readable description of the failure.
   final String message;
+
+  /// The slug of the function that was called, when known.
   final String? function;
+
+  /// The rejected header, for [CloudCodeErrorCode.invalidHeader].
   final String? header;
+
+  /// The HTTP status code, when the function answered.
   final int? statusCode;
+
+  /// The decoded error body, when the function answered with one.
   final Object? body;
+
+  /// The error body as raw text, when the function answered with one.
   final String? rawBody;
+
+  /// The server's id for the request, when known.
   final String? requestId;
 
+  /// Creates an error with the given [code] and [message].
   const CloudCodeError({
     required this.code,
     required this.message,
@@ -87,6 +210,7 @@ class CloudCodeError implements Exception {
     this.requestId,
   });
 
+  /// The error for a call cancelled with [CloudCodeRequest.cancel].
   factory CloudCodeError.cancelled() {
     return const CloudCodeError(
       code: CloudCodeErrorCode.cancelled,
@@ -94,6 +218,8 @@ class CloudCodeError implements Exception {
     );
   }
 
+  /// The error for a request body that is not valid JSON, caused by
+  /// [cause].
   factory CloudCodeError.invalidBody(Object cause) {
     return CloudCodeError(
       code: CloudCodeErrorCode.invalidBody,
@@ -101,6 +227,7 @@ class CloudCodeError implements Exception {
     );
   }
 
+  /// The error for a network failure caused by [cause].
   factory CloudCodeError.transport(Object cause) {
     return CloudCodeError(
       code: CloudCodeErrorCode.transport,
@@ -108,6 +235,8 @@ class CloudCodeError implements Exception {
     );
   }
 
+  /// The error for a response that could not be decoded, caused by
+  /// [cause].
   factory CloudCodeError.decoding(Object cause) {
     return CloudCodeError(
       code: CloudCodeErrorCode.decoding,
@@ -115,6 +244,7 @@ class CloudCodeError implements Exception {
     );
   }
 
+  /// Converts an [error] reported by the native SDK.
   factory CloudCodeError.fromPlatformException(PlatformException error) {
     final details = _asStringKeyedMap(error.details);
     final rawCode = details['code'] ?? error.code;
@@ -140,7 +270,14 @@ class CloudCodeError implements Exception {
   }
 }
 
+/// A pending Cloud Code call that can be awaited or cancelled.
+///
+/// Returned by [CloudCode.call] and [CloudCode.callTyped]. Await [future]
+/// for the response, or call [cancel] to stop waiting, for example when the
+/// widget that started the call is disposed.
 class CloudCodeRequest<T> {
+  /// Completes with the response, or with a [CloudCodeError] if the call
+  /// fails, times out or is cancelled.
   final Future<T> future;
   final Future<void> Function() _cancelNative;
   final Completer<T> _completer;
@@ -180,6 +317,11 @@ class CloudCodeRequest<T> {
     return request;
   }
 
+  /// Cancels the call if it is still pending.
+  ///
+  /// [future] completes at once with a [CloudCodeError] whose code is
+  /// [CloudCodeErrorCode.cancelled], and the native request is cancelled.
+  /// Does nothing if the call has already finished or been cancelled.
   Future<void> cancel() async {
     if (_completed || _cancelRequested) return;
     _cancelRequested = true;
@@ -201,11 +343,37 @@ class CloudCodeRequest<T> {
   }
 }
 
+/// Entry point for calling Cloud Code HTTP functions.
+///
+/// See the library overview for setup.
 class CloudCode {
   CloudCode._();
 
   static int _requestSequence = 0;
 
+  /// Calls the Cloud Code function whose HTTP trigger slug is [function].
+  ///
+  /// [method] defaults to `POST`. [query] is added to the URL, [body] is sent
+  /// as JSON, and [headers] are added to the request. The SDK also sets the
+  /// headers AppAmbit needs to route the call to your function, and those
+  /// cannot be overridden.
+  ///
+  /// The native SDK gives up after 60 seconds. Pass a shorter [timeout] to
+  /// give up sooner. It cannot extend that limit. On timeout the call fails
+  /// with [CloudCodeErrorCode.timedOut] and the native request is cancelled.
+  ///
+  /// Returns at once. Await [CloudCodeRequest.future] for the
+  /// [CloudCodeResponse]. Any failure completes it with a [CloudCodeError].
+  ///
+  /// ```dart
+  /// final request = CloudCode.call(
+  ///   'orders',
+  ///   method: CloudCodeHttpMethod.get,
+  ///   query: {'status': 'open'},
+  ///   timeout: const Duration(seconds: 10),
+  /// );
+  /// final response = await request.future;
+  /// ```
   static CloudCodeRequest<CloudCodeResponse> call(
     String function, {
     CloudCodeHttpMethod method = CloudCodeHttpMethod.post,
@@ -231,8 +399,7 @@ class CloudCode {
     }
 
     final platform = AppAmbitSdkFlutterPlatform.instance;
-    Future<void> cancelNative() =>
-        platform.cloudCodeCancel(correlationId);
+    Future<void> cancelNative() => platform.cloudCodeCancel(correlationId);
     var operation = _invoke(
       platform.cloudCodeCall(
         correlationId: correlationId,
@@ -262,6 +429,21 @@ class CloudCode {
     return CloudCodeRequest._create(operation, cancelNative);
   }
 
+  /// Calls a Cloud Code function like [call] and converts the response body
+  /// to [T] with [fromJson].
+  ///
+  /// [fromJson] receives the decoded JSON body and is not called when the
+  /// body is empty. If it throws, the call fails with
+  /// [CloudCodeErrorCode.decoding].
+  ///
+  /// ```dart
+  /// // The function returns {"number": 42}.
+  /// final result = await CloudCode.callTyped<int>(
+  ///   'lucky-number',
+  ///   fromJson: (value) => (value as Map)['number'] as int,
+  /// ).future;
+  /// print(result.data); // 42
+  /// ```
   static CloudCodeRequest<CloudCodeResult<T>> callTyped<T>(
     String function, {
     CloudCodeHttpMethod method = CloudCodeHttpMethod.post,
