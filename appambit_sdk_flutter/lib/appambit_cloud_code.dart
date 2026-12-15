@@ -196,6 +196,10 @@ class CloudCodeError implements Exception {
   final String? rawBody;
 
   /// The server's id for the request, when known.
+  ///
+  /// When the call fails because of the `timeout` passed to [CloudCode.call],
+  /// it holds an id generated on the device instead, which does not appear in
+  /// server logs.
   final String? requestId;
 
   /// Creates an error with the given [code] and [message].

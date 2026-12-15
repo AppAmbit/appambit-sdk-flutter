@@ -488,9 +488,13 @@ class AppAmbitDb {
 
   /// Runs several statements in one round trip, without a transaction.
   ///
-  /// Returns one [DbResult] per statement. Statements are independent, so
-  /// one failing does not undo the others. Use [batchInTransaction] when
-  /// they must succeed or fail together.
+  /// Usually returns one [DbResult] per statement, in order. If the whole
+  /// call fails, for example when the device is offline, it returns a single
+  /// [DbResult] with the error instead. Check the length before reading
+  /// results by index.
+  ///
+  /// Statements are independent, so one failing does not undo the others.
+  /// Use [batchInTransaction] when they must succeed or fail together.
   static Future<List<DbResult>> batch(List<DbStatement> statements) async {
     _ensureRegistered();
     final maps = await AppAmbitSdkFlutterPlatform.instance.dbBatch(
@@ -503,7 +507,10 @@ class AppAmbitDb {
   /// Runs several statements in one round trip, inside a single
   /// transaction, so either all of them take effect or none do.
   ///
-  /// Returns one [DbResult] per statement.
+  /// Usually returns one [DbResult] per statement, in order. If the whole
+  /// call fails, for example when the device is offline, it returns a single
+  /// [DbResult] with the error instead. Check the length before reading
+  /// results by index.
   ///
   /// ```dart
   /// await AppAmbitDb.batchInTransaction([
