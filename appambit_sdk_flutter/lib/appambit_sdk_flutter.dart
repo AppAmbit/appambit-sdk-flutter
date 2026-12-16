@@ -1,3 +1,31 @@
+/// The AppAmbit SDK for Flutter: analytics, events, error logging, crash
+/// reporting, Remote Config, CMS, cloud database and Cloud Code.
+///
+/// Import this library to get everything. Start the SDK once, before
+/// `runApp`, with the app key from the AppAmbit dashboard:
+///
+/// ```dart
+/// import 'package:appambit_sdk_flutter/appambit_sdk_flutter.dart';
+///
+/// Future<void> main() async {
+///   WidgetsFlutterBinding.ensureInitialized();
+///   await AppAmbitSdk.start(appKey: '<YOUR-APPKEY>');
+///   runApp(const MyApp());
+/// }
+/// ```
+///
+/// Then use:
+///
+/// * [AppAmbitSdk] for sessions, events, error logging, crashes and Remote
+///   Config.
+/// * [AppAmbitCms] to read headless CMS content.
+/// * [AppAmbitDb] to query the cloud database linked to the app.
+/// * [CloudCode] to call Cloud Code HTTP functions.
+///
+/// Product documentation lives at
+/// [docs.appambit.com](https://docs.appambit.com).
+library;
+
 import 'dart:async';
 import 'dart:isolate';
 import 'dart:ui' as ui;
@@ -10,6 +38,21 @@ export 'appambit_cloud_code.dart';
 export 'appambit_cms.dart';
 export 'appambit_db.dart';
 
+/// Core AppAmbit SDK: start-up, sessions, events, errors, crashes and
+/// Remote Config.
+///
+/// All members are static. Call [start] once before anything else.
+///
+/// An instance is a [NavigatorObserver] that records screen changes as
+/// breadcrumbs, which appear alongside errors and crashes in the dashboard.
+/// Add one to your app's navigator observers:
+///
+/// ```dart
+/// MaterialApp(
+///   navigatorObservers: [AppAmbitSdk()],
+///   home: const HomePage(),
+/// );
+/// ```
 class AppAmbitSdk extends NavigatorObserver {
   static bool _hooksInstalled = false;
   static RawReceivePort? _isolateErrorPort;
@@ -23,10 +66,17 @@ class AppAmbitSdk extends NavigatorObserver {
     milliseconds: _dedupeTtlMs,
   );
 
+  /// Creates a navigator observer that records screen changes as
+  /// breadcrumbs. Add it to `MaterialApp.navigatorObservers`.
+  AppAmbitSdk();
+
   static void _ensureRegistered() {
     impl.registerMethodChannelImplementation();
   }
 
+  /// Records a `Push` breadcrumb for a new page route.
+  ///
+  /// The app's first route is not recorded.
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPush(route, previousRoute);
@@ -42,6 +92,7 @@ class AppAmbitSdk extends NavigatorObserver {
     );
   }
 
+  /// Records a `Replaced` breadcrumb when a page route is replaced.
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
@@ -53,6 +104,7 @@ class AppAmbitSdk extends NavigatorObserver {
     );
   }
 
+  /// Records a `Pop` breadcrumb when a page route is popped.
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPop(route, previousRoute);
@@ -64,79 +116,115 @@ class AppAmbitSdk extends NavigatorObserver {
     );
   }
 
-  /// Starts the core SDK with the provided app key.
+  /// Starts the SDK with the [appKey] from the AppAmbit dashboard.
+  ///
+  /// Call it once, after `WidgetsFlutterBinding.ensureInitialized()` and
+  /// before `runApp`. It also installs handlers that report uncaught Flutter,
+  /// platform and isolate errors automatically. Any `FlutterError.onError`
+  /// handler set before this call is still called.
   static Future<void> start({required String appKey}) async {
     _ensureRegistered();
     await AppAmbitSdkFlutterPlatform.instance.startCore(appKey: appKey);
     _installGlobalErrorHooks();
   }
 
-  /// Sets the current user identifier for analytics correlation.
+  /// Associates later sessions, events and errors with [userId].
   static Future<void> setUserId(String userId) {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.setUserId(userId);
   }
 
-  /// Sets the current user email for analytics correlation.
+  /// Associates later sessions, events and errors with the user's [email].
   static Future<void> setEmail(String email) {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.setEmail(email);
   }
 
-  /// Clears the current auth token
+  /// Clears the SDK's current authentication token.
   static Future<void> clearToken() {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.clearToken();
   }
 
-  /// Starts a manual analytics session
+  /// Starts a session when manual session control is on.
+  ///
+  /// See [enableManualSession].
   static Future<void> startSession() {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.startSession();
   }
 
-  /// Ends the current session
+  /// Ends the current session when manual session control is on.
+  ///
+  /// See [enableManualSession].
   static Future<void> endSession() {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.endSession();
   }
 
-  /// Enables manual session control mode.
+  /// Turns off automatic session tracking, so sessions start and end only
+  /// when you call [startSession] and [endSession].
   static Future<void> enableManualSession() {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.enableManualSession();
   }
 
-  /// Tracks a custom event with string-to-string properties.
+  /// Tracks a custom event called [name], with optional [properties].
+  ///
+  /// ```dart
+  /// await AppAmbitSdk.trackEvent('purchase', {'plan': 'pro', 'source': 'paywall'});
+  /// ```
   static Future<void> trackEvent(String name, Map<String, String> properties) {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.trackEvent(name, properties);
   }
 
-  /// Generates a small test event to validate ingestion.
+  /// Sends a test event, to check that events reach the dashboard.
   static Future<void> generateTestEvent() {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.generateTestEvent();
   }
 
-  /// Returns whether the app crashed in the previous session.
+  /// Whether the app crashed during the previous session.
   static Future<bool> didCrashInLastSession() {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.didCrashInLastSession();
   }
 
-  /// Triggers a native crash for testing
+  /// Crashes the app on purpose, to check crash reporting.
+  ///
+  /// The crash report is sent the next time the app starts. Never call this
+  /// in production.
   static Future<void> generateTestCrash() {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.generateTestCrash();
   }
 
-  /// Unified error logger.
+  /// Logs a handled error to AppAmbit.
   ///
-  /// Use ONE API for both use cases:
-  /// - Message-only:     logError(message: "error message")
-  /// - Exception/stack:  logError(exception: e, stackTrace: st, properties: {...}, classFqn: ..., fileName: ..., lineNumber: ...)
+  /// Pass a [message], an [exception] with its [stackTrace], or both.
+  /// [properties] adds context. When [classFqn], [fileName] and [lineNumber]
+  /// are left out, they are inferred from the stack trace.
   ///
+  /// ```dart
+  /// // Message only.
+  /// await AppAmbitSdk.logError(message: 'Payment form failed to load');
+  ///
+  /// // Caught exception.
+  /// try {
+  ///   await checkout();
+  /// } catch (e, st) {
+  ///   await AppAmbitSdk.logError(
+  ///     exception: e,
+  ///     stackTrace: st,
+  ///     properties: {'cart_id': cartId},
+  ///   );
+  /// }
+  /// ```
+  ///
+  /// Uncaught errors are reported automatically after [start], so there is
+  /// no need to log them here. The same exception logged more than once within
+  /// a few seconds is reported once.
   static Future<void> logError({
     String? message,
     Object? exception,
@@ -323,27 +411,45 @@ class AppAmbitSdk extends NavigatorObserver {
     return seen;
   }
 
-  /// Remote Config
+  /// Turns on Remote Config.
+  ///
+  /// Call it before [start]. Read values with [getString], [getBoolean],
+  /// [getLong] and [getDouble].
   static Future<bool> enableConfig() {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.enable();
   }
 
+  /// The Remote Config string value for [key]. May be `null` when the key
+  /// has no value.
+  ///
+  /// Requires [enableConfig].
   static Future<String?> getString(String key) {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.getString(key);
   }
 
+  /// The Remote Config boolean value for [key], or `false` when there is
+  /// none.
+  ///
+  /// Requires [enableConfig].
   static Future<bool> getBoolean(String key) {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.getBoolean(key);
   }
 
+  /// The Remote Config integer value for [key], or `0` when there is none.
+  ///
+  /// Requires [enableConfig].
   static Future<int> getLong(String key) {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.getLong(key);
   }
 
+  /// The Remote Config decimal value for [key], or `0.0` when there is
+  /// none.
+  ///
+  /// Requires [enableConfig].
   static Future<double> getDouble(String key) {
     _ensureRegistered();
     return AppAmbitSdkFlutterPlatform.instance.getDouble(key);
